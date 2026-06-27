@@ -1,4 +1,4 @@
-# Focus Agent
+# Blinkers
 
 AI 기반 집중력 보조 에이전트. Cursor API를 사용하여 컴퓨터 사용 패턴을 분석하고 목표에서 벗어나면 알림을 보냅니다.
 
