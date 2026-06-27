@@ -47,7 +47,7 @@ export default function FocusPopup(): React.ReactElement {
       }}>
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-          <span style={{ fontSize: 20 }}>⚠️</span>
+          <span style={{ fontSize: 20 }}>🏇</span>
           <span style={{ fontWeight: 700, fontSize: 15, color: '#e0e0e0' }}>집중력 확인</span>
         </div>
 
