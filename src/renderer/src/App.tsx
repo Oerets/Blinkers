@@ -74,7 +74,7 @@ export default function App(): React.ReactElement {
     <div style={{ display: 'flex', flexDirection: 'column', height: '100vh' }}>
       {/* Titlebar */}
       <div className="titlebar">
-        <span className="titlebar-title">🏇 Focus Agent</span>
+        <span className="titlebar-title">🏇 Blinkers</span>
         <div style={{ flex: 1 }} />
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: statusColor }}>
           <span style={{

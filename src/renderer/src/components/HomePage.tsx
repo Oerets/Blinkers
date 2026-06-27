@@ -78,7 +78,7 @@ export default function HomePage({
       {/* 현재 진행 중인 일정 카드 */}
       <div>
         <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 10, letterSpacing: '0.05em', textTransform: 'uppercase' }}>
-          지금 진행 중
+          🐎 지금 진행 중
         </div>
 
         {currentEvent ? (
