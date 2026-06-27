@@ -30,6 +30,12 @@ export interface SystemSnapshot {
 
 export type FocusStatus = 'FOCUSED' | 'DISTRACTED' | 'NO_TASK'
 
+export interface DistractionDetail {
+  activeTab: { title: string; url: string; domain: string } | null
+  distractingDomains: string[]
+  distractingApps: string[]
+}
+
 export interface IpcChannels {
   'events:create': (input: string) => Promise<CalendarEvent[]>
   'events:list': () => Promise<CalendarEvent[]>

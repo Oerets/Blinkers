@@ -7,7 +7,9 @@
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "preview": "electron-vite preview",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "rebuild-native": "npm rebuild better-sqlite3 --runtime=electron --target=28.3.3 --dist-url=https://electronjs.org/headers --arch=arm64",
+    "postinstall": "npm run rebuild-native"
   },
   "dependencies": {
     "@cursor/sdk": "^1.0.19",
@@ -23,6 +25,7 @@
   },
   "devDependencies": {
     "@electron-toolkit/preload": "^3.0.0",
+    "@electron/rebuild": "^4.0.4",
     "@types/better-sqlite3": "^7.6.8",
     "@types/node": "^20.11.5",
     "@types/react": "^18.2.48",

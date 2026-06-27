@@ -6,10 +6,10 @@ import interactionPlugin from '@fullcalendar/interaction'
 import type { CalendarEvent } from '../../../../shared/types'
 
 const CATEGORY_COLORS: Record<string, string> = {
-  work: '#7c6af7',
-  study: '#3b82f6',
-  break: '#4ade80',
-  personal: '#f59e0b'
+  work: '#888888',
+  study: '#777777',
+  break: '#aaaaaa',
+  personal: '#999999'
 }
 
 interface Props {
@@ -25,7 +25,7 @@ export default function CalendarView({ events, onDeleteEvent }: Props): React.Re
     title: e.title,
     start: e.start,
     end: e.end,
-    backgroundColor: CATEGORY_COLORS[e.category] ?? '#7c6af7',
+    backgroundColor: CATEGORY_COLORS[e.category] ?? '#888888',
     borderColor: 'transparent',
     extendedProps: { category: e.category }
   }))

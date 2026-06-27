@@ -4,9 +4,12 @@ import type { CalendarEvent, AppSettings, SystemSnapshot, FocusStatus } from '..
 const api = {
   // ── Events ─────────────────────────────────────────────────────────
   listEvents: (): Promise<CalendarEvent[]> => ipcRenderer.invoke('events:list'),
-  createEvents: (input: string): Promise<CalendarEvent[]> =>
+  createEvents: (input: string): Promise<{ events: CalendarEvent[]; addedApps: string[]; addedDomains: string[] }> =>
     ipcRenderer.invoke('events:create', input),
   deleteEvent: (id: number): Promise<void> => ipcRenderer.invoke('events:delete', id),
+
+  // ── Monitor ─────────────────────────────────────────────────────────
+  getRunningApps: (): Promise<string[]> => ipcRenderer.invoke('monitor:apps'),
 
   // ── Settings ────────────────────────────────────────────────────────
   getSettings: (): Promise<AppSettings> => ipcRenderer.invoke('settings:get'),
@@ -25,6 +28,14 @@ const api = {
   onFocusStatus: (cb: (status: FocusStatus) => void) => {
     ipcRenderer.on('focus:status', (_e, status) => cb(status))
     return () => ipcRenderer.removeAllListeners('focus:status')
+  },
+  onFocusError: (cb: (message: string) => void) => {
+    ipcRenderer.on('focus:error', (_e, message) => cb(message))
+    return () => ipcRenderer.removeAllListeners('focus:error')
+  },
+  onPopupData: (cb: (detail: import('../shared/types').DistractionDetail) => void) => {
+    ipcRenderer.on('popup:data', (_e, detail) => cb(detail))
+    return () => ipcRenderer.removeAllListeners('popup:data')
   }
 }
 

@@ -1,10 +1,11 @@
+import './polyfills'
 import { app, shell, BrowserWindow, Tray, Menu, nativeImage, ipcMain } from 'electron'
 import { join } from 'path'
-import { is } from '@electron-toolkit/utils'
+
 import { registerIpcHandlers } from './ipc'
 import { getDb, getCurrentEvent, getSettings } from './db/database'
 import { takeSnapshot, startTabServer, stopTabServer } from './monitor'
-import { analyzeFocus } from './services/focusAnalyzer'
+import { analyzeFocus, getDistractionDetail } from './services/focusAnalyzer'
 
 let mainWindow: BrowserWindow
 let popupWindow: BrowserWindow | null = null
@@ -12,6 +13,7 @@ let tray: Tray | null = null
 let monitorTimer: NodeJS.Timeout | null = null
 let distractionCount = 0
 let snoozedUntil = 0
+let analysisInProgress = false  // 동시 실행 방지
 
 // ── Windows ────────────────────────────────────────────────────────────
 
@@ -22,7 +24,7 @@ function createMainWindow(): void {
     minWidth: 800,
     minHeight: 600,
     titleBarStyle: 'hiddenInset',
-    backgroundColor: '#0f0f13',
+    backgroundColor: '#0a0a0a',
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: false
@@ -35,14 +37,14 @@ function createMainWindow(): void {
     return { action: 'deny' }
   })
 
-  if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
+  if (process.env.NODE_ENV === 'development' && process.env['ELECTRON_RENDERER_URL']) {
     mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
   } else {
     mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
   }
 }
 
-function createPopupWindow(task: string): void {
+function createPopupWindow(task: string, detail: import('./services/focusAnalyzer').DistractionDetail): void {
   if (popupWindow && !popupWindow.isDestroyed()) {
     popupWindow.focus()
     return
@@ -50,8 +52,9 @@ function createPopupWindow(task: string): void {
 
   popupWindow = new BrowserWindow({
     width: 380,
-    height: 220,
+    height: 280,
     resizable: false,
+    movable: false,
     alwaysOnTop: true,
     frame: false,
     transparent: true,
@@ -63,8 +66,7 @@ function createPopupWindow(task: string): void {
 
   const encodedTask = encodeURIComponent(task)
 
-  if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
-    // In dev, Vite serves popup.html at /popup.html
+  if (process.env.NODE_ENV === 'development' && process.env['ELECTRON_RENDERER_URL']) {
     const base = process.env['ELECTRON_RENDERER_URL'].replace(/\/$/, '')
     popupWindow.loadURL(`${base}/popup.html?task=${encodedTask}`)
   } else {
@@ -72,6 +74,11 @@ function createPopupWindow(task: string): void {
       query: { task: encodedTask }
     })
   }
+
+  // 팝업 로드 완료 후 방해 요소 상세 정보 전송
+  popupWindow.webContents.once('did-finish-load', () => {
+    popupWindow?.webContents.send('popup:data', detail)
+  })
 
   popupWindow.on('closed', () => {
     popupWindow = null
@@ -103,41 +110,53 @@ function startMonitor(): void {
 
   monitorTimer = setInterval(async () => {
     if (Date.now() < snoozedUntil) return
+    if (analysisInProgress) return  // 이전 분석이 끝날 때까지 건너뜀
 
-    const currentEvent = getCurrentEvent()
-    if (!currentEvent) {
-      distractionCount = 0
-      return
-    }
-
-    const snapshot = takeSnapshot()
-    const refreshedSettings = getSettings()
-
-    let status
+    analysisInProgress = true
     try {
-      status = await analyzeFocus(
-        currentEvent.title,
-        snapshot,
-        refreshedSettings.allowedApps,
-        refreshedSettings.allowedDomains,
-        refreshedSettings.cursorApiKey
-      )
-    } catch (err) {
-      console.error('[Monitor] analyzeFocus error:', err)
-      return
-    }
-
-    mainWindow?.webContents.send('focus:status', status)
-
-    if (status === 'DISTRACTED') {
-      distractionCount++
-      if (distractionCount >= refreshedSettings.distractionThreshold) {
+      const currentEvent = getCurrentEvent()
+      if (!currentEvent) {
         distractionCount = 0
-        createPopupWindow(currentEvent.title)
-        mainWindow?.webContents.send('focus:alert', currentEvent.title, snapshot)
+        return
       }
-    } else {
-      distractionCount = 0
+
+      const snapshot = takeSnapshot()
+      const refreshedSettings = getSettings()
+
+      let status
+      try {
+        status = await analyzeFocus(
+          currentEvent.title,
+          snapshot,
+          refreshedSettings.allowedApps,
+          refreshedSettings.allowedDomains,
+          refreshedSettings.cursorApiKey
+        )
+      } catch (err) {
+        console.error('[Monitor] analyzeFocus error:', err)
+        mainWindow?.webContents.send('focus:error', String(err))
+        return
+      }
+
+      mainWindow?.webContents.send('focus:status', status)
+
+      if (status === 'DISTRACTED') {
+        distractionCount++
+        if (distractionCount >= refreshedSettings.distractionThreshold) {
+          distractionCount = 0
+          const detail = getDistractionDetail(
+            snapshot,
+            refreshedSettings.allowedApps,
+            refreshedSettings.allowedDomains
+          )
+          createPopupWindow(currentEvent.title, detail)
+          mainWindow?.webContents.send('focus:alert', currentEvent.title, snapshot)
+        }
+      } else {
+        distractionCount = 0
+      }
+    } finally {
+      analysisInProgress = false
     }
   }, intervalMs)
 }
@@ -148,16 +167,6 @@ function stopMonitor(): void {
     monitorTimer = null
   }
 }
-
-// ── IPC: popup response (needs snoozedUntil access) ────────────────────
-
-ipcMain.handle('popup:respond', (_event, action: 'continue' | 'stop') => {
-  snoozedUntil = action === 'continue'
-    ? Date.now() + 5 * 60 * 1000   // snooze 5 min
-    : Date.now() + 60 * 60 * 1000  // pause 1 hr
-  distractionCount = 0
-  popupWindow?.close()
-})
 
 // ── App lifecycle ───────────────────────────────────────────────────────
 
@@ -170,6 +179,17 @@ app.whenReady().then(() => {
     stopMonitor()
     setTimeout(startMonitor, 500)
   })
+
+  ipcMain.handle('popup:respond', (_event, action: 'continue' | 'stop') => {
+    if (action === 'stop') {
+      snoozedUntil = Date.now() + 60 * 60 * 1000  // 오늘은 여기까지: 1시간 중단
+    } else {
+      snoozedUntil = Date.now() + 5 * 1000  // 계속 작업하기: 5초 스누즈
+    }
+    distractionCount = 0
+    popupWindow?.close()
+  })
+
   startMonitor()
 
   app.on('activate', () => {

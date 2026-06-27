@@ -1,12 +1,12 @@
 :root {
-  --bg: #0f0f13;
-  --surface: #1a1a24;
-  --surface-2: #22222e;
-  --border: #2e2e3e;
-  --text: #e8e8f0;
-  --text-muted: #7070a0;
-  --accent: #7c6af7;
-  --accent-hover: #9383ff;
+  --bg: #0a0a0a;
+  --surface: #1a1a1a;
+  --surface-2: #222222;
+  --border: rgba(255, 255, 255, 0.1);
+  --text: #e0e0e0;
+  --text-muted: #aaaaaa;
+  --accent: #888888;
+  --accent-hover: #aaaaaa;
   --danger: #f75c5c;
   --success: #4ade80;
   --warning: #fbbf24;
@@ -86,7 +86,7 @@ input:focus, textarea:focus {
   --fc-border-color: var(--border);
   --fc-page-bg-color: transparent;
   --fc-neutral-bg-color: var(--surface);
-  --fc-today-bg-color: rgba(124, 106, 247, 0.08);
+  --fc-today-bg-color: rgba(255, 255, 255, 0.04);
   --fc-event-bg-color: var(--accent);
   --fc-event-border-color: transparent;
   --fc-event-text-color: #fff;

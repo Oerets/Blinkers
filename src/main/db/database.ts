@@ -78,7 +78,24 @@ export function deleteEvent(id: number): void {
 }
 
 export function getCurrentEvent(): CalendarEvent | null {
-  const now = new Date().toISOString()
+  // LLM이 저장하는 시간은 로컬 타임(YYYY-MM-DDTHH:mm, 타임존 없음).
+  // new Date().toISOString()은 UTC(Z 접미사)라 문자열 비교 시 9시간 차이 발생 → 반드시 로컬 시간 사용.
+  const now = new Date()
+  const pad = (n: number): string => String(n).padStart(2, '0')
+  const localNow = [
+    now.getFullYear(),
+    '-',
+    pad(now.getMonth() + 1),
+    '-',
+    pad(now.getDate()),
+    'T',
+    pad(now.getHours()),
+    ':',
+    pad(now.getMinutes()),
+    ':',
+    pad(now.getSeconds())
+  ].join('')
+
   return (
     (getDb()
       .prepare(
@@ -86,7 +103,7 @@ export function getCurrentEvent(): CalendarEvent | null {
          WHERE start <= ? AND end >= ?
          ORDER BY start ASC LIMIT 1`
       )
-      .get(now, now) as CalendarEvent | undefined) ?? null
+      .get(localNow, localNow) as CalendarEvent | undefined) ?? null
   )
 }
 

@@ -7,6 +7,8 @@ export default function Settings(): React.ReactElement {
   const [saved, setSaved] = useState(false)
   const [newApp, setNewApp] = useState('')
   const [newDomain, setNewDomain] = useState('')
+  const [runningApps, setRunningApps] = useState<string[]>([])
+  const [showRunning, setShowRunning] = useState(false)
 
   useEffect(() => {
     window.api.getSettings().then(setSettings)
@@ -23,11 +25,17 @@ export default function Settings(): React.ReactElement {
     setTimeout(() => setSaved(false), 2000)
   }
 
-  function addApp(): void {
-    const app = newApp.trim()
-    if (!app || settings!.allowedApps.includes(app)) return
+  function addApp(appName?: string): void {
+    const app = (appName ?? newApp).trim()
+    if (!app || settings!.allowedApps.some(a => a.toLowerCase() === app.toLowerCase())) return
     setSettings((s) => s && { ...s, allowedApps: [...s.allowedApps, app] })
-    setNewApp('')
+    if (!appName) setNewApp('')
+  }
+
+  async function loadRunningApps(): Promise<void> {
+    const apps = await (window.api as any).getRunningApps()
+    setRunningApps(apps)
+    setShowRunning(true)
   }
 
   function removeApp(app: string): void {
@@ -92,7 +100,7 @@ export default function Settings(): React.ReactElement {
         <input
           type="password"
           value={settings.cursorApiKey}
-          onChange={(e) => setSettings((s) => s && { ...s, cursorApiKey: e.target.value })}
+          onChange={(e) => setSettings((s) => s && { ...s, cursorApiKey: e.target.value.trim() })}
           placeholder="cursor_xxxxxxxxxxxxxxxx"
           style={{ width: '100%', maxWidth: 480, padding: '7px 12px' }}
         />
@@ -148,27 +156,71 @@ export default function Settings(): React.ReactElement {
             </span>
           ))}
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
           <input
             value={newApp}
             onChange={(e) => setNewApp(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && addApp()}
-            placeholder="앱 이름 추가 (Enter)"
+            placeholder="앱 이름 직접 입력 (Enter)"
             style={{ width: 220, padding: '6px 10px' }}
           />
           <button
-            onClick={addApp}
+            onClick={() => addApp()}
             style={{
-              padding: '6px 14px',
-              borderRadius: 'var(--radius-sm)',
-              background: 'var(--surface-2)',
-              color: 'var(--text)',
+              padding: '6px 14px', borderRadius: 'var(--radius-sm)',
+              background: 'var(--surface-2)', color: 'var(--text)',
               border: '1px solid var(--border)'
             }}
           >
             추가
           </button>
+          <button
+            onClick={loadRunningApps}
+            style={{
+              padding: '6px 14px', borderRadius: 'var(--radius-sm)',
+              background: 'var(--surface-2)', color: 'var(--text-muted)',
+              border: '1px solid var(--border)', fontSize: 12
+            }}
+          >
+            실행 중인 앱 보기
+          </button>
         </div>
+
+        {/* 현재 실행 중인 앱 목록 */}
+        {showRunning && runningApps.length > 0 && (
+          <div style={{
+            background: 'var(--surface-2)', border: '1px solid var(--border)',
+            borderRadius: 'var(--radius-sm)', padding: '10px 12px'
+          }}>
+            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 8 }}>
+              현재 실행 중인 앱 — 클릭하면 허용 목록에 추가됩니다
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+              {runningApps.map((app) => {
+                const alreadyAllowed = settings.allowedApps.some(
+                  a => a.toLowerCase() === app.toLowerCase()
+                )
+                return (
+                  <button
+                    key={app}
+                    onClick={() => !alreadyAllowed && addApp(app)}
+                    style={{
+                      padding: '3px 10px', borderRadius: 12, fontSize: 11,
+                      background: alreadyAllowed
+                        ? 'rgba(255,255,255,0.08)'
+                        : 'var(--surface)',
+                      color: alreadyAllowed ? '#e0e0e0' : 'var(--text)',
+                      border: `1px solid ${alreadyAllowed ? 'rgba(255,255,255,0.15)' : 'var(--border)'}`,
+                      cursor: alreadyAllowed ? 'default' : 'pointer'
+                    }}
+                  >
+                    {alreadyAllowed ? '✓ ' : '+ '}{app}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Allowed Domains */}
