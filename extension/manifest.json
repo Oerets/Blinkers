@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Focus Agent Monitor",
+  "version": "1.0.0",
+  "description": "Focus Agent의 Chrome 탭 모니터링 확장프로그램",
+  "permissions": ["tabs", "alarms"],
+  "host_permissions": [
+    "http://localhost:27153/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Focus Agent Monitor",
+    "default_popup": "popup.html"
+  }
+}

@@ -1,0 +1,7 @@
+.env
+node_modules/
+out/
+dist/
+dist-electron/
+*.db
+.DS_Store

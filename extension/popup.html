@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    body {
+      font-family: -apple-system, sans-serif;
+      width: 220px;
+      padding: 14px 16px;
+      background: #1a1a24;
+      color: #e8e8f0;
+      margin: 0;
+    }
+    h3 { font-size: 14px; margin: 0 0 8px; color: #a090ff; }
+    p  { font-size: 12px; color: #7070a0; margin: 0 0 10px; line-height: 1.5; }
+    #status {
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 10px;
+      display: inline-block;
+    }
+    .ok  { background: rgba(74,222,128,.15); color: #4ade80; }
+    .err { background: rgba(247,92,92,.15);  color: #f75c5c; }
+  </style>
+</head>
+<body>
+  <h3>Focus Agent Monitor</h3>
+  <p>탭 정보를 Focus Agent로 전송합니다.</p>
+  <span id="status" class="err">연결 확인 중…</span>
+
+  <script src="popup.js"></script>
+</body>
+</html>
